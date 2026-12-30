@@ -260,7 +260,7 @@ function rememberPage() {
   ).map(([key]) => key);
 }
 
-test('multiremote preserves instance order, command overrides and CSS size at scale two', async (t) => {
+test('multiremote gives a list for each instance, takes options for one call, and measures at scale two', async (t) => {
   const multiRemote = wdio.multiRemote ?? wdio.multiremote;
   const group = await multiRemote({ first: chrome(), second: chrome(2) });
   t.after(() => group.deleteSession());
@@ -270,7 +270,9 @@ test('multiremote preserves instance order, command overrides and CSS size at sc
   await first.url(address('ignored'));
   await second.url(address('image'));
   assert.equal(await second.execute(() => devicePixelRatio), 2);
-  const [a, b] = await group.checkPhotoContrast();
+  const results = await group.checkPhotoContrast();
+  // WebdriverIO lists the instances in the order in which they have started.
+  const [a, b] = ['first', 'second'].map((name) => results[group.instances.indexOf(name)]);
   assert.deepEqual(a, []);
   compare(b, grey);
   assert.equal(b[0].size, 16);

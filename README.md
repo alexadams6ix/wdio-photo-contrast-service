@@ -84,7 +84,7 @@ You get a list with the worst text first. An empty list means that nothing is to
 | `ink` | `'black'` or `'white'` if letters in that colour could be read everywhere, else `null`. |
 | `shade` | The lightest black or white layer behind the words that would be enough, else `null`. |
 
-With several browsers in one test (multiremote) you get one list for each browser.
+With several browsers in one test (multiremote) you get one list for each browser, in the order of `browser.instances`.
 
 ## How it measures
 
