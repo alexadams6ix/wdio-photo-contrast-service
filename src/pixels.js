@@ -9,8 +9,6 @@ function crop(image, x, y, width, height) {
   return { data, width, height };
 }
 
-const differenceAt = (one, other, at) => [0, 1, 2].map((c) => Math.abs(one.data[at + c] - other.data[at + c]));
-
 /**
  * Words that a filter, a blend, an opacity or a picture inside them has coloured. Only a screenshot shows that colour. Each
  * square takes it from the fullest pixel close by, away from the edge of the letter if there is one.
@@ -39,8 +37,8 @@ function inkFrom(inkOf, width, part, side) {
 
 /** Thin letters fill no pixel completely. Thick ones do, so the two together say how much ground is mixed into the colour. */
 function unmixed({ page, ground, white, black, thickWhite, thickBlack }, at) {
-  const sum = (list) => list[0] + list[1] + list[2];
-  const filled = Math.min(1, sum(differenceAt(white, black, at)) / Math.max(1, sum(differenceAt(thickWhite, thickBlack, at))));
+  const difference = (one, other) => [0, 1, 2].reduce((sum, c) => sum + Math.abs(one.data[at + c] - other.data[at + c]), 0);
+  const filled = Math.min(1, difference(white, black) / Math.max(1, difference(thickWhite, thickBlack)));
   return [0, 1, 2].map((c) => Math.max(0, Math.min(255, ground.data[at + c] + (page.data[at + c] - ground.data[at + c]) / filled)));
 }
 
@@ -49,7 +47,12 @@ function lettersOf(shots, own, size, ink) {
   const part = new Float32Array(ground.width * ground.height);
   let fullest = 0;
   for (let i = 0; i < part.length; i++) {
-    const difference = Math.max(...differenceAt(white, black, i * 4));
+    const at = i * 4;
+    const difference = Math.max(
+      Math.abs(white.data[at] - black.data[at]),
+      Math.abs(white.data[at + 1] - black.data[at + 1]),
+      Math.abs(white.data[at + 2] - black.data[at + 2]),
+    );
     if (difference < 8 || !own(i)) continue;
     part[i] = difference;
     fullest = Math.max(fullest, difference);
