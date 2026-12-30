@@ -1,0 +1,27 @@
+name: Test
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+        webdriverio: [9, 10]
+        exclude:
+          # WebdriverIO 10 dropped Node 20.
+          - node: 20
+            webdriverio: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm install --no-save webdriverio@${{ matrix.webdriverio }} @wdio/globals@${{ matrix.webdriverio }} typescript@5
+      - run: npm test
+      - run: npx tsc --noEmit --strict --skipLibCheck --target esnext --module nodenext tests/types.ts

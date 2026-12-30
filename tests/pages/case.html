@@ -1,0 +1,139 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Photo contrast cases</title>
+<style>
+  body { margin: 0; font: 16px/1.2 Arial, sans-serif; }
+  video { object-fit: contain; background: white; }
+  .before::before, .after::after { content: ""; position: absolute; inset: 0; }
+  .before::before { background: linear-gradient(#767676, #767676); }
+  .after::after { background-image: url(grey.png); }
+  .after > * { z-index: 1; }
+  .generated::before { content: "Before"; }
+  .generated::after { content: "After"; }
+  @keyframes move { to { transform: translateX(8px); } }
+</style>
+<main></main>
+<script>
+  const params = new URLSearchParams(location.search);
+  const page = params.get('case');
+  const other = 'http://127.0.0.1:' + Number(params.get('port'));
+  const main = document.querySelector('main');
+  const words = 'White words on grey';
+  const split = 'background:linear-gradient(to right, black 50%, white 50%)';
+  const dark = 'background:linear-gradient(black, black)';
+  const pale = 'background:linear-gradient(white, white)';
+  const grey = 'background:linear-gradient(#767676, #767676)';
+  const clipped = 'background:linear-gradient(white, white);background-clip:text;-webkit-text-fill-color:transparent';
+  const box = (inside, css = '', cls = '') =>
+    `<div class="${cls}" style="position:relative;width:400px;height:200px;color:white;${css}">${inside}</div>`;
+  const over = (label = words, css = '') =>
+    `<p style="position:absolute;left:20px;top:80px;margin:0;${css}">${label}</p>`;
+  const img = (src = 'grey.png', attrs = '') =>
+    `<img src="${src}" alt="" width="400" height="200" style="display:block" ${attrs}>`;
+  const video = (attrs) =>
+    `<video width="400" height="200" style="display:block" muted playsinline ${attrs}></video>`;
+  const playing = 'autoplay loop src="grey.webm" poster="white.png"';
+  const font = (base) => `<link rel="stylesheet" href="${base}/blocks.css">`
+    + box(over('ABCDEFGHIJ', 'font:24px Blocks'), split);
+  const framed = box(over(words, 'top:74px'), 'background:linear-gradient(black 50%, white 50%)');
+  const svg = (body) => `<svg width="400" height="200" style="display:block">${body}</svg>`;
+  const host = '<div id="host"><span>Words in a slot</span></div>';
+
+  const cases = {
+    image: box(img() + over()),
+    background: box(over(), 'background-image:url(grey.png)'),
+    gradient: box(over('Sale'), 'background:linear-gradient(#777, #777)'),
+    'half-dark-half-white': box(over('White words from black into white', 'white-space:nowrap'), split),
+    'picture-element': box(`<picture><source srcset="grey.png">${img('white.png')}</picture>` + over()),
+    'up-to-the-edge': box(over(words, 'left:auto;right:202px'), split),
+    'own-font': font(''),
+    'font-from-another-server': font(other),
+    'large-words': box(over('Large', 'font-size:24px'), 'background:linear-gradient(#949494, #949494)'),
+    'video-poster': box(video('poster="grey.png"') + over(words, 'left:110px')),
+    'video-that-nobody-started': box(video('poster="grey.png" src="grey.webm" preload="none"') + over()),
+    'loaded-video': box(video('poster="white.png" src="grey.webm" preload="auto"') + over()),
+    'playing-video': box(video(playing) + over()),
+    'late-picture': `<div style="position:relative;color:white;width:400px">
+      <img src="grey.png?late" loading="lazy" alt="" style="width:100%;display:block">${over()}</div>`,
+    'lazy-far-down': '<div style="height:600vh"></div>' + box(img('grey.png?lazy', 'loading="lazy"') + over()),
+    canvas: box('<canvas width="400" height="200"></canvas>' + over()),
+    drawing: box(svg('<rect width="400" height="200" fill="#767676"/>') + over()),
+    'words-in-a-drawing': svg(`<image href="grey.png" width="400" height="200" preserveAspectRatio="none"/><text x="20" y="100" fill="white">${words}</text>`),
+    'picture-of-before': box(over(), '', 'before'),
+    'photo-of-after': box(over(), '', 'after'),
+    'shadow-root': host,
+    'shadow-twins': '<div id="host"></div>',
+    emoji: box(over('🔥', 'font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji"'), grey),
+    'see-through-words': box(over(words, 'color:rgb(255 255 255 / 0.5)'), dark),
+    'faded-words': box(over(words, 'opacity:0.5'), dark),
+    'faded-together': box(over(), dark + ';opacity:0.5'),
+    'words-filled-with-a-picture': box(img() + over(words, clipped + ';font:bold 30px Arial')),
+    'blended-words': box(over(words, 'mix-blend-mode:difference;font:bold 30px Arial'), pale),
+    'filtered-words': box(img() + over(words, 'color:black;filter:invert(1)')),
+    'dark-edge': box(over(words, 'font-size:18px;text-shadow:0 0 3px black,0 0 3px black,0 0 3px black,0 0 3px black'), pale),
+    'soft-shadow': box(over(words, 'font-size:18px;text-shadow:0 1px 2px rgb(0 0 0 / 0.5)'), pale),
+    'margin-above': '<div style="margin-top:64px">' + framed + '</div>',
+    'framed-page': '<style>html { margin:7px;border:5px solid;padding:11px } body { margin:40px }</style>' + framed,
+    turned: box(img() + over(words, 'rotate:-12deg')),
+    'far-down': '<div style="height:1800px"></div>' + box(img() + over()),
+    'dark-page': '<style>html { background:#767676 }</style>' + box(over(), 'background:linear-gradient(transparent, transparent)'),
+    'same-colour': box(img('white.png') + over()),
+    unfolded: box(over(`<span style="display:contents">${words}</span>`), grey),
+    'on-a-solid-label': box(img() + over('Label', 'padding:4px 8px;background:#111')),
+    'picture-behind-a-sheet': box(img() + `<section style="position:absolute;inset:0;background:#111">${over()}</section>`),
+    'picture-beside': `<div style="display:flex">${img()}<p>Beside</p></div>`,
+    'switched-off': box('<button disabled>Not now</button><span inert>Inert</span><div aria-disabled="true">No</div>', pale),
+    invisible: box(over('Hidden', 'visibility:hidden') + over('Faded', 'opacity:0'), grey),
+    'hidden-overlap': box(over('Hidden', 'visibility:hidden') + over('Visible'), grey),
+    'for-screen-readers': box(over('Read aloud', 'width:1px;height:1px;overflow:hidden;clip-path:inset(50%)'), grey),
+    'scrolled-away': box(img() + '<div style="position:absolute;inset:0;height:60px;overflow:hidden"><p style="margin-top:300px">Below</p></div>'),
+    'cut-off-lines': box(`<div style="position:absolute;left:20px;top:20px;width:200px;background:#111">
+      <p style="margin:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2">
+        Two lines can be seen on the dark label, and the others are cut off below it, where the picture is white.
+      </p></div>`, pale),
+    'picture-cut-off': `<div style="width:400px;height:60px;overflow:hidden">${img()}</div><p style="margin:0">Below</p>`,
+    covered: box(img() + over('Covered') + `<div style="position:absolute;inset:0">${img('white.png')}</div>`),
+    'behind-a-dialog': box(over() + '<div role="dialog" aria-modal="true" style="position:absolute;top:10px">Inside</div>', pale),
+    'open-dialog': box(over('Outside'), pale) + `<dialog>${box(img('white.png') + over('Inside', 'color:black'))}</dialog>`,
+    'form-fields': box('<div class="generated"></div><input value="Name"><textarea>Message</textarea><select><option>Value</option></select>', pale),
+    ignored: box('<section class="brand">' + over('Brand') + '</section>' + over('Words', 'top:120px;color:black'), pale),
+    'closed-server': box(img(other + '/grey.png') + over()),
+    'three-windows': `<div style="height:300vh;position:relative;color:white;${pale}">
+      ${over('Overlap', 'top:90vh')}${over('Last line', 'top:auto;bottom:0')}</div>`,
+    sticky: `<style>html { scroll-snap-type:y mandatory } img:first-child, img:last-child { scroll-snap-align:start }</style>
+      <div style="position:relative;height:300vh">
+      <div style="position:absolute;inset:0">
+        ${['grey', 'white', 'grey'].map((src) => `<img alt="" src="${src}.png" style="display:block;width:100%;height:100vh">`).join('')}
+      </div>
+      <header style="position:sticky;top:0;color:white;line-height:48px">Sticky</header>
+    </div>`,
+    order: box(over('Readable', 'top:10px;color:black') + over('Large', 'font-size:24px') + over('Small', 'top:150px'), pale),
+    restore: `<style>html { scroll-behavior:smooth }</style>
+      <div style="width:120vw;height:180vh">${host}
+        ${video(playing)}${video('poster="grey.png"')}
+        <div id="moving" style="animation:move 1s infinite">Moving</div>
+      </div>`,
+  };
+
+  main.innerHTML = cases[page];
+  if (page === 'gradient') main.querySelector('p').id = 'sale';
+  if (page === 'open-dialog') main.querySelector('dialog').showModal();
+  if (page === 'canvas') {
+    const brush = main.querySelector('canvas').getContext('2d');
+    brush.fillStyle = '#767676';
+    brush.fillRect(0, 0, 400, 200);
+  }
+  if (page === 'shadow-twins') {
+    document.querySelector('#host').attachShadow({ mode: 'open' }).innerHTML =
+      box(over('Twins') + over('Twins', 'top:130px;color:black'), pale);
+  }
+  if (page === 'shadow-root' || page === 'restore') {
+    const root = document.querySelector('#host').attachShadow({ mode: 'open' });
+    root.innerHTML = box(img() + over('Words in the shadow', page === 'restore' ? clipped : '')
+      + '<div style="position:absolute;top:120px;left:20px"><slot></slot></div>');
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('p { transition: all 300ms; }');
+    document.adoptedStyleSheets = [sheet];
+    root.adoptedStyleSheets = [sheet, new CSSStyleSheet()];
+  }
+</script>

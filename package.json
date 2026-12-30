@@ -1,0 +1,53 @@
+{
+  "name": "wdio-photo-contrast-service",
+  "version": "1.0.0",
+  "description": "WebdriverIO service that finds words on photos, gradients and videos that cannot be read. Measured in real screenshots.",
+  "author": {
+    "name": "imagera.ai Team",
+    "url": "https://imagera.ai/"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alexadams6ix/wdio-photo-contrast-service.git"
+  },
+  "homepage": "https://github.com/alexadams6ix/wdio-photo-contrast-service#readme",
+  "bugs": "https://github.com/alexadams6ix/wdio-photo-contrast-service/issues",
+  "keywords": [
+    "wdio-plugin",
+    "wdio-service",
+    "webdriverio",
+    "accessibility",
+    "contrast",
+    "wcag",
+    "a11y"
+  ],
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "pngjs": "^7.0.0"
+  },
+  "peerDependencies": {
+    "webdriverio": "^9.0.0 || ^10.0.0"
+  }
+}

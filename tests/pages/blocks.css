@@ -1,0 +1,5 @@
+/* A font for the tests: every capital letter is a block as wide as it is high. The second one is offered, but never used. */
+@layer base {
+  @font-face { font-family: "Blocks"; src: url("blocks.ttf") format("truetype"); unicode-range: U+20-7E; }
+  @font-face { font-family: "Blocks"; font-weight: 700; src: url("not-needed.ttf") format("truetype"); }
+}
