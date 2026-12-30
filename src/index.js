@@ -7,10 +7,12 @@ async function capture(browser, key, top) {
   const { texts, width, next } = await browser.execute((key, top) => window[key].step(top), key, top);
   const shots = {};
   if (texts.length) {
-    const fills = { ground: 'transparent', white: '#fff', black: '#000' };
-    if (texts.some((text) => text.ink === null)) fills.page = null;
-    for (const [name, fill] of Object.entries(fills)) {
-      await browser.execute((key, fill) => window[key].paint(fill), key, fill);
+    const paints = { ground: ['transparent'], white: ['#fff'], black: ['#000'] };
+    if (texts.some((text) => text.ink === null)) {
+      Object.assign(paints, { page: [null], thickWhite: ['#fff', true], thickBlack: ['#000', true] });
+    }
+    for (const [name, [fill, thick = false]] of Object.entries(paints)) {
+      await browser.execute((key, fill, thick) => window[key].paint(fill, thick), key, fill, thick);
       shots[name] = await browser.takeScreenshot();
     }
   }

@@ -184,7 +184,7 @@ describe('Chrome screenshots', () => {
       const results = await browser.checkPhotoContrast(options);
       compare(results, rows);
       if (page === 'image') assert.equal(screenshots, 3);
-      if (page === 'faded-words') assert.equal(screenshots, 4);
+      if (page === 'faded-words') assert.equal(screenshots, 6);
       if (page === 'picture-beside') assert.equal(screenshots, 0);
       if (page === 'shadow-root') assert.equal(results[0].selector, '#host');
       if (page === 'playing-video') assert.equal(await browser.execute(() => document.querySelector('video').paused), false);

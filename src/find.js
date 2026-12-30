@@ -207,15 +207,17 @@ export function startScan(key, ignore) {
     }
   }
 
-  function paint(fill) {
+  /** Thick letters fill every pixel that a letter touches. The stroke takes no room, so no line moves. */
+  function paint(fill, thick) {
     for (const element of clipped) element.toggleAttribute(marker, Boolean(fill));
     words.replaceSync(fill ? `
       *, *::before, *::after {
         -webkit-text-fill-color: ${fill} !important;
         -webkit-text-stroke-color: ${fill} !important;
         text-decoration-color: ${fill} !important;
+        ${thick ? '-webkit-text-stroke-width: 3px !important;' : ''}
       }
-      text, tspan, textPath { fill: ${fill} !important; stroke: none !important; }
+      text, tspan, textPath { fill: ${fill} !important; stroke: ${thick ? fill : 'none'} !important; stroke-width: 3px !important; }
       [${marker}] { background: none !important; }` : '');
   }
 

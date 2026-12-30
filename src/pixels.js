@@ -9,46 +9,44 @@ function crop(image, x, y, width, height) {
   return { data, width, height };
 }
 
-// For blended or filtered text only the original screenshot has the visible colour.
-// Use the fullest pixel nearby to avoid sampling a translucent edge.
-function inkFrom(page, ground, part, side) {
-  const cols = Math.ceil(page.width / side);
-  const squareOf = (i) => Math.floor(i / page.width / side) * cols + Math.floor((i % page.width) / side);
+const differenceAt = (one, other, at) => [0, 1, 2].map((c) => Math.abs(one.data[at + c] - other.data[at + c]));
+
+/**
+ * Words that a filter, a blend, an opacity or a picture inside them has coloured. Only the page itself shows that colour, mixed
+ * with the ground where a letter fills a pixel in part. So each square takes it from the fullest pixel close by, away from
+ * the edge of the letter if there is one, and works the ground out of it.
+ */
+function inkFrom({ page, ground, thickWhite, thickBlack }, part, filledAt, side) {
+  const { width } = page;
+  const cols = Math.ceil(width / side);
+  const squareOf = (i) => Math.floor(i / width / side) * cols + Math.floor((i % width) / side);
+  const depth = (i) => part[i] + [i - 1, i + 1, i - width, i + width].reduce((sum, near) => sum + (part[near] ?? 0), 0) / 4;
   const best = new Map();
   part.forEach((value, i) => {
-    if (!value) return;
+    if (value < 0.8) return;
     const square = squareOf(i);
-    if (value > (part[best.get(square)] ?? 0)) best.set(square, i);
+    const deep = depth(i);
+    if (deep > (best.get(square)?.deep ?? 0)) best.set(square, { i, deep });
   });
   const inks = new Map();
-  for (const [square, pixel] of best) {
-    let i = pixel;
-    for (let row = -1; row <= 1; row++) {
-      for (let col = -1; col <= 1; col++) {
-        if (square % cols + col < 0 || square % cols + col >= cols) continue;
-        const near = best.get(square + row * cols + col);
-        if (part[near] > part[i]) i = near;
-      }
-    }
-    if (part[i] < 0.9) continue;
-    inks.set(square, [0, 1, 2].map((c) => {
-      const at = i * 4 + c;
-      return ground.data[at] + (page.data[at] - ground.data[at]) / part[i];
-    }));
+  for (const square of best.keys()) {
+    const near = [-1, 0, 1].flatMap((row) => [-1, 0, 1]
+      .filter((col) => square % cols + col >= 0 && square % cols + col < cols)
+      .map((col) => best.get(square + row * cols + col))).filter(Boolean);
+    const { i } = near.reduce((a, b) => (b.deep > a.deep ? b : a));
+    const at = i * 4;
+    const filled = filledAt(i, differenceAt(thickWhite, thickBlack, at));
+    inks.set(square, [0, 1, 2].map((c) => Math.max(0, Math.min(255, ground.data[at + c] + (page.data[at + c] - ground.data[at + c]) / filled))));
   }
   return (i) => inks.get(squareOf(i)) ?? null;
 }
 
-function lettersOf({ ground, white, black, page }, own, size, ink) {
+function lettersOf(shots, own, size, ink) {
+  const { ground, white, black } = shots;
   const part = new Float32Array(ground.width * ground.height);
   let fullest = 0;
   for (let i = 0; i < part.length; i++) {
-    const at = i * 4;
-    const difference = Math.max(
-      Math.abs(white.data[at] - black.data[at]),
-      Math.abs(white.data[at + 1] - black.data[at + 1]),
-      Math.abs(white.data[at + 2] - black.data[at + 2]),
-    );
+    const difference = Math.max(...differenceAt(white, black, i * 4));
     if (difference < 8 || !own(i)) continue;
     part[i] = difference;
     fullest = Math.max(fullest, difference);
@@ -56,7 +54,9 @@ function lettersOf({ ground, white, black, page }, own, size, ink) {
   if (fullest < 24) return null;
   for (let i = 0; i < part.length; i++) part[i] /= fullest;
   if (ink) return { part, inkAt: () => ink, alpha: ink[3] / 255 };
-  return { part, inkAt: inkFrom(page, ground, part, Math.max(2, Math.round(size / 3))), alpha: 1 };
+  const sum = (list) => list[0] + list[1] + list[2];
+  const filledAt = (i, whole) => Math.min(1, sum(differenceAt(white, black, i * 4)) / Math.max(1, sum(whole)));
+  return { part, inkAt: inkFrom(shots, part, filledAt, Math.max(2, Math.round(size / 3))), alpha: 1 };
 }
 
 export function measure({ words, selector, lines, size, weight, ink }, images, scale, level) {
@@ -77,7 +77,7 @@ export function measure({ words, selector, lines, size, weight, ink }, images, s
   };
   const crops = {};
   for (const [name, image] of Object.entries(images)) {
-    if (name !== 'page' || !ink) crops[name] = crop(image, x, y, width, height);
+    if (!ink || ['ground', 'white', 'black'].includes(name)) crops[name] = crop(image, x, y, width, height);
   }
   const letters = lettersOf(crops, own, size * scale, ink);
   if (!letters) return null;

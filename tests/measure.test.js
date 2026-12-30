@@ -85,10 +85,22 @@ test('an original screenshot supplies the ink after blending', () => {
   const images = shots(0);
   images.white = field(8, 4, (x) => x < 4 ? 128 : 64);
   images.page = images.white;
+  images.thickWhite = field(8, 4, 128);
+  images.thickBlack = images.black;
   const mixed = measure({ ...text, ink: null }, images, 1, 'AA');
   assert.equal(mixed.ratio, 5.31);
   const translucent = measure({ ...text, ink: [255, 255, 255, 128] }, shots(0), 1, 'AA');
   assert.equal(translucent.ratio, mixed.ratio);
+});
+
+test('thin letters that fill no pixel do not make the ink look weaker', () => {
+  const images = shots(0);
+  // White at half opacity gives 128. These letters fill three quarters of a pixel at most.
+  images.white = field(8, 4, 96);
+  images.page = images.white;
+  images.thickWhite = field(8, 4, 128);
+  images.thickBlack = images.black;
+  assert.equal(measure({ ...text, ink: null }, images, 1, 'AA').ratio, 5.31);
 });
 
 test('scale two moves the crop and doubles the sample size, but keeps the AA cutoff', () => {

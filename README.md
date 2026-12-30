@@ -89,7 +89,7 @@ With several browsers in one test (multiremote) you get one list for each browse
 ## How it measures
 
 1. The page is scrolled from top to bottom, one window after the other. Each time the service waits for pictures and fonts, stops everything that moves, and looks for words that stand on a picture.
-2. It takes three screenshots: one without words, one with all words white and one with all words black. Where white and black give a different pixel, there is a letter that people can see. If a filter, a blend or an opacity changes the colour of the words, a fourth screenshot shows their real colour.
+2. It takes three screenshots: one without words, one with all words white and one with all words black. Where white and black give a different pixel, there is a letter that people can see. If a filter, a blend or an opacity changes the colour of the words, three more screenshots show their real colour.
 3. It goes along each line in steps smaller than a letter and compares the letters with what lies under and beside them. The weakest spot counts. An average would hide it: white words that run from a dark wall into a bright sky are readable on average, and unreadable at their end.
 
 A dark shadow around white letters helps, and is counted. When the check is over, the page is as it was before.
