@@ -12,12 +12,10 @@ function crop(image, x, y, width, height) {
 const differenceAt = (one, other, at) => [0, 1, 2].map((c) => Math.abs(one.data[at + c] - other.data[at + c]));
 
 /**
- * Words that a filter, a blend, an opacity or a picture inside them has coloured. Only the page itself shows that colour, mixed
- * with the ground where a letter fills a pixel in part. So each square takes it from the fullest pixel close by, away from
- * the edge of the letter if there is one, and works the ground out of it.
+ * Words that a filter, a blend, an opacity or a picture inside them has coloured. Only a screenshot shows that colour. Each
+ * square takes it from the fullest pixel close by, away from the edge of the letter if there is one.
  */
-function inkFrom({ page, ground, thickWhite, thickBlack }, part, filledAt, side) {
-  const { width } = page;
+function inkFrom(inkOf, width, part, side) {
   const cols = Math.ceil(width / side);
   const squareOf = (i) => Math.floor(i / width / side) * cols + Math.floor((i % width) / side);
   const depth = (i) => part[i] + [i - 1, i + 1, i - width, i + width].reduce((sum, near) => sum + (part[near] ?? 0), 0) / 4;
@@ -34,11 +32,16 @@ function inkFrom({ page, ground, thickWhite, thickBlack }, part, filledAt, side)
       .filter((col) => square % cols + col >= 0 && square % cols + col < cols)
       .map((col) => best.get(square + row * cols + col))).filter(Boolean);
     const { i } = near.reduce((a, b) => (b.deep > a.deep ? b : a));
-    const at = i * 4;
-    const filled = filledAt(i, differenceAt(thickWhite, thickBlack, at));
-    inks.set(square, [0, 1, 2].map((c) => Math.max(0, Math.min(255, ground.data[at + c] + (page.data[at + c] - ground.data[at + c]) / filled))));
+    inks.set(square, inkOf(i * 4));
   }
   return (i) => inks.get(squareOf(i)) ?? null;
+}
+
+/** Thin letters fill no pixel completely. Thick ones do, so the two together say how much ground is mixed into the colour. */
+function unmixed({ page, ground, white, black, thickWhite, thickBlack }, at) {
+  const sum = (list) => list[0] + list[1] + list[2];
+  const filled = Math.min(1, sum(differenceAt(white, black, at)) / Math.max(1, sum(differenceAt(thickWhite, thickBlack, at))));
+  return [0, 1, 2].map((c) => Math.max(0, Math.min(255, ground.data[at + c] + (page.data[at + c] - ground.data[at + c]) / filled)));
 }
 
 function lettersOf(shots, own, size, ink) {
@@ -53,10 +56,9 @@ function lettersOf(shots, own, size, ink) {
   }
   if (fullest < 24) return null;
   for (let i = 0; i < part.length; i++) part[i] /= fullest;
-  if (ink) return { part, inkAt: () => ink, alpha: ink[3] / 255 };
-  const sum = (list) => list[0] + list[1] + list[2];
-  const filledAt = (i, whole) => Math.min(1, sum(differenceAt(white, black, i * 4)) / Math.max(1, sum(whole)));
-  return { part, inkAt: inkFrom(shots, part, filledAt, Math.max(2, Math.round(size / 3))), alpha: 1 };
+  if (Array.isArray(ink)) return { part, inkAt: () => ink, alpha: ink[3] / 255 };
+  const inkOf = ink === 'thick' ? (at) => [...shots.thick.data.subarray(at, at + 3)] : (at) => unmixed(shots, at);
+  return { part, inkAt: inkFrom(inkOf, ground.width, part, Math.max(2, Math.round(size / 3))), alpha: 1 };
 }
 
 export function measure({ words, selector, lines, size, weight, ink }, images, scale, level) {
@@ -77,7 +79,7 @@ export function measure({ words, selector, lines, size, weight, ink }, images, s
   };
   const crops = {};
   for (const [name, image] of Object.entries(images)) {
-    if (!ink || ['ground', 'white', 'black'].includes(name)) crops[name] = crop(image, x, y, width, height);
+    crops[name] = crop(image, x, y, width, height);
   }
   const letters = lettersOf(crops, own, size * scale, ink);
   if (!letters) return null;

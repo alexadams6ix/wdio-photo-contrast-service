@@ -103,6 +103,15 @@ export function startScan(key, ignore) {
     return backgroundClip.includes('text') || mixBlendMode !== 'normal' || filter !== 'none' || opacity !== '1';
   }
 
+  /**
+   * The style does not say what colour such words have on the screen. Drawn with thick letters in their own colour, they show it
+   * in every pixel. That fails where fill and stroke would mix: in half-transparent words, and where the fill is another
+   * colour than the stroke. There the page is read as it is, and the ground worked out of it.
+   */
+  function howToRead(style, alpha) {
+    return alpha === (style.webkitTextFillColor === style.color ? 255 : 0) ? 'thick' : 'mixed';
+  }
+
   function wordsOnPictures(elements) {
     const pictures = elements.filter(isPicture)
       .map((element) => ({ element, rect: visible(element.getBoundingClientRect(), element) }))
@@ -133,7 +142,7 @@ export function startScan(key, ignore) {
         id: ids.get(element), selector: selectorOf(element), lines,
         words: own.map(({ data }) => data.trim()).join(' ').replace(/\s+/g, ' ').slice(0, 120),
         size: parseFloat(style.fontSize), weight: Number(style.fontWeight),
-        ink: styles.some(isMixed) ? null : colour(fill),
+        ink: styles.some(isMixed) ? (element instanceof SVGElement ? 'mixed' : howToRead(style, colour(fill)[3])) : colour(fill),
       });
     }
     return found;
@@ -184,6 +193,7 @@ export function startScan(key, ignore) {
   const words = new CSSStyleSheet();
   const roots = [];
   const clipped = [];
+  const seeThrough = [];
   const playing = [];
   const marker = `data-${key}`;
 
@@ -191,7 +201,9 @@ export function startScan(key, ignore) {
     roots.push(document);
     for (const element of elements) {
       if (element.shadowRoot) roots.push(element.shadowRoot);
-      if (getComputedStyle(element).backgroundClip.includes('text')) clipped.push(element);
+      const { backgroundClip, webkitTextFillColor, color } = getComputedStyle(element);
+      if (backgroundClip.includes('text')) clipped.push(element);
+      if (webkitTextFillColor !== color) seeThrough.push(element);
       if (element.localName === 'video' && !element.paused && !element.ended) {
         playing.push(element);
         element.pause();
@@ -210,6 +222,10 @@ export function startScan(key, ignore) {
   /** Thick letters fill every pixel that a letter touches. The stroke takes no room, so no line moves. */
   function paint(fill, thick) {
     for (const element of clipped) element.toggleAttribute(marker, Boolean(fill));
+    for (const element of seeThrough) element.toggleAttribute(`${marker}-fill`, !fill && Boolean(thick));
+    const ownColour = `
+      *, *::before, *::after { -webkit-text-stroke: 3px currentcolor !important; }
+      [${marker}-fill] { -webkit-text-stroke-color: transparent !important; }`;
     words.replaceSync(fill ? `
       *, *::before, *::after {
         -webkit-text-fill-color: ${fill} !important;
@@ -218,7 +234,7 @@ export function startScan(key, ignore) {
         ${thick ? '-webkit-text-stroke-width: 3px !important;' : ''}
       }
       text, tspan, textPath { fill: ${fill} !important; stroke: ${thick ? fill : 'none'} !important; stroke-width: 3px !important; }
-      [${marker}] { background: none !important; }` : '');
+      [${marker}] { background: none !important; }` : thick ? ownColour : '');
   }
 
   function release() {
@@ -228,7 +244,7 @@ export function startScan(key, ignore) {
       // Flush the real colours while transitions are still suppressed.
       document.documentElement.getBoundingClientRect();
     } finally {
-      clipped.length = 0;
+      clipped.length = seeThrough.length = 0;
       for (const root of roots) {
         root.adoptedStyleSheets = root.adoptedStyleSheets.filter((sheet) => sheet !== still && sheet !== words);
       }

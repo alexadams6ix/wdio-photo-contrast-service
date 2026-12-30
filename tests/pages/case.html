@@ -67,6 +67,8 @@
     'see-through-words': box(over(words, 'color:rgb(255 255 255 / 0.5)'), dark),
     'faded-words': box(over(words, 'opacity:0.5'), dark),
     'faded-together': box(over(), dark + ';opacity:0.5'),
+    'faded-half-seen': box(over(words, 'color:rgb(255 255 255 / 0.5);opacity:0.5'), dark),
+    'thin-words-filled-with-a-picture': box(img() + over(`<b style="font-weight:400">${words}</b>`, clipped)),
     'words-filled-with-a-picture': box(img() + over(words, clipped + ';font:bold 30px Arial')),
     'blended-words': box(over(words, 'mix-blend-mode:difference;font:bold 30px Arial'), pale),
     'filtered-words': box(img() + over(words, 'color:black;filter:invert(1)')),

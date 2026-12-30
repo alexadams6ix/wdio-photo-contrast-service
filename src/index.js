@@ -8,7 +8,8 @@ async function capture(browser, key, top) {
   const shots = {};
   if (texts.length) {
     const paints = { ground: ['transparent'], white: ['#fff'], black: ['#000'] };
-    if (texts.some((text) => text.ink === null)) {
+    if (texts.some((text) => text.ink === 'thick')) paints.thick = [null, true];
+    if (texts.some((text) => text.ink === 'mixed')) {
       Object.assign(paints, { page: [null], thickWhite: ['#fff', true], thickBlack: ['#000', true] });
     }
     for (const [name, [fill, thick = false]] of Object.entries(paints)) {

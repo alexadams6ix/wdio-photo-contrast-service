@@ -87,7 +87,9 @@ const expected = {
   'see-through-words': whiteOn([5.2, 5.4]),
   'faded-words': whiteOn([5.2, 5.4]),
   'faded-together': whiteOn([3.9, 4.1]),
+  'faded-half-seen': whiteOn([1.9, 2.1]),
   'words-filled-with-a-picture': whiteOn([4.4, 4.6]),
+  'thin-words-filled-with-a-picture': whiteOn([4.4, 4.6]),
   'blended-words': whiteOn([20.5, 21]),
   'filtered-words': whiteOn([4.5, 4.6]),
   'dark-edge': whiteOn([4.5, 21]),
@@ -184,7 +186,8 @@ describe('Chrome screenshots', () => {
       const results = await browser.checkPhotoContrast(options);
       compare(results, rows);
       if (page === 'image') assert.equal(screenshots, 3);
-      if (page === 'faded-words') assert.equal(screenshots, 6);
+      if (page === 'faded-words') assert.equal(screenshots, 4);
+      if (page === 'faded-half-seen') assert.equal(screenshots, 6);
       if (page === 'picture-beside') assert.equal(screenshots, 0);
       if (page === 'shadow-root') assert.equal(results[0].selector, '#host');
       if (page === 'playing-video') assert.equal(await browser.execute(() => document.querySelector('video').paused), false);

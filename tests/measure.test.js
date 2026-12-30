@@ -87,7 +87,7 @@ test('an original screenshot supplies the ink after blending', () => {
   images.page = images.white;
   images.thickWhite = field(8, 4, 128);
   images.thickBlack = images.black;
-  const mixed = measure({ ...text, ink: null }, images, 1, 'AA');
+  const mixed = measure({ ...text, ink: 'mixed' }, images, 1, 'AA');
   assert.equal(mixed.ratio, 5.31);
   const translucent = measure({ ...text, ink: [255, 255, 255, 128] }, shots(0), 1, 'AA');
   assert.equal(translucent.ratio, mixed.ratio);
@@ -100,7 +100,7 @@ test('thin letters that fill no pixel do not make the ink look weaker', () => {
   images.page = images.white;
   images.thickWhite = field(8, 4, 128);
   images.thickBlack = images.black;
-  assert.equal(measure({ ...text, ink: null }, images, 1, 'AA').ratio, 5.31);
+  assert.equal(measure({ ...text, ink: 'mixed' }, images, 1, 'AA').ratio, 5.31);
 });
 
 test('scale two moves the crop and doubles the sample size, but keeps the AA cutoff', () => {
