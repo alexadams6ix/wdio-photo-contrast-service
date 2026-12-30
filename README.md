@@ -94,6 +94,8 @@ With several browsers in one test (multiremote) you get one list for each browse
 
 A dark shadow around white letters helps, and is counted. When the check is over, the page is as it was before.
 
+Most of the time goes into the screenshots. A page of ten windows, full of large photos at double pixel density, took 32 seconds on an M3 Pro. For long pages, raise the `timeout` of your test.
+
 ## What it does not do
 
 - Words on one solid colour are left out. [axe](https://github.com/dequelabs/axe-core) is good at those.

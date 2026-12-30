@@ -1,7 +1,7 @@
 {
   "name": "wdio-photo-contrast-service",
   "version": "1.0.0",
-  "description": "WebdriverIO service that finds words on photos, gradients and videos that cannot be read. Measured in real screenshots.",
+  "description": "WebdriverIO service that finds words on photos, gradients and videos that are hard to read. Measured in real screenshots.",
   "author": {
     "name": "imagera.ai Team",
     "url": "https://imagera.ai/"
